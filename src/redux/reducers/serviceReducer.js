@@ -1,4 +1,4 @@
-import { GET_SERVICE } from "../actions/types";
+import { GET_SERVICE, CLEAR_SERVICE } from "../actions/types";
 
 const initialState = {
   serviceId: "",
@@ -6,13 +6,19 @@ const initialState = {
 };
 
 const serviceReducer = (state = initialState, action) => {
-  console.log('action', action)
+  console.log("action", action);
   switch (action.type) {
     case GET_SERVICE: {
       return {
         ...state,
-        serviceid: action.payload.id,
+        serviceId: action.payload.id,
         service: action.payload.service,
+      };
+    }
+    case CLEAR_SERVICE: {
+      return {
+        ...state,
+        service: [],
       };
     }
     default:
