@@ -1,11 +1,15 @@
 import { GET_SERVICE, CLEAR_SERVICE } from "./types";
 
-export const getService = (crs, id) => {
+export const getService = (id, stationCode) => {
   return async (dispatch) => {
     try {
       dispatch({ type: CLEAR_SERVICE });
+      const stationQuery =
+        stationCode !== undefined && stationCode !== null
+          ? `?station=${encodeURIComponent(stationCode)}`
+          : "";
       const res = await fetch(
-        `http://localhost:3001/station/${crs}/service/${id}`,
+        `http://localhost:3001/service/${encodeURIComponent(id)}${stationQuery}`,
       );
 
       if (!res.ok) {

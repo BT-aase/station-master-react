@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -11,7 +11,9 @@ import ServiceList from "../../components/ServiceDetail/ServiceList/ServiceList"
 
 const ServiceDetail = () => {
   const dispatch = useDispatch();
-  const { crs, id } = useParams();
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const stationCode = searchParams.get("station");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const service = useSelector((state) => state.service.service);
@@ -32,7 +34,7 @@ const ServiceDetail = () => {
     setLoading(true);
     setError(false);
 
-    dispatch(getService(crs, id))
+    dispatch(getService(id, stationCode))
       .then(() => {
         setLoading(false);
       })
@@ -40,7 +42,7 @@ const ServiceDetail = () => {
         setLoading(false);
         setError(true);
       });
-  }, [crs, id, dispatch]);
+  }, [id, stationCode, dispatch]);
 
   const theme = createTheme({
     components: {

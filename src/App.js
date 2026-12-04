@@ -64,7 +64,7 @@ const App = () => {
               }
             />
             <Route
-              path="/station/:crs/service/:id"
+              path="/service/:id"
               element={<ServiceDetail />}
             />
           </Routes>

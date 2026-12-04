@@ -1,15 +1,14 @@
 import { FaBus } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import "./StationService.scss";
 
 const StationService = ({ service, setServiceId, type = "departures" }) => {
   const navigate = useNavigate();
+  const { crs: stationCode } = useParams();
   const isArrival = type === "arrivals";
 
   const handleServiceSelect = () => {
-    const savedCode = sessionStorage.getItem("stationCode");
-    const stationCode = savedCode ? JSON.parse(savedCode) : "";
     const time = isArrival ? service.arrivalTime : service.departTime;
 
     setServiceId(service.uniqueIdentity);
@@ -19,7 +18,9 @@ const StationService = ({ service, setServiceId, type = "departures" }) => {
       JSON.stringify(`${time} ${service.origin} to ${service.destination}`),
     );
 
-    navigate(`/station/${stationCode}/service/${service.uniqueIdentity}`);
+    navigate(
+      `/service/${encodeURIComponent(service.uniqueIdentity)}?station=${encodeURIComponent(stationCode)}`,
+    );
   };
 
   const statusColor = (status = "") => {

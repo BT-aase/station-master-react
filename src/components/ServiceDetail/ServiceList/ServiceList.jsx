@@ -1,9 +1,6 @@
-import { useState } from "react";
 import "./ServiceList.scss";
 
 const ServiceList = ({ service }) => {
-  const [showPrior, setShowPrior] = useState(false);
-
   const displayTime = (scheduledTime, realTime, hasDeparted) => {
     if (!scheduledTime || !realTime || realTime === "Unknown") {
       return null;
@@ -29,35 +26,43 @@ const ServiceList = ({ service }) => {
     );
   };
 
-  const generateStop = (selector, color, action) => {
-    const selection =
-      typeof selector === "string" ? service[selector] : selector;
+  const generateStop = (stop, index) => {
+    const isOrigin = index === 0;
+    const isDestination = index === service.stops.length - 1;
+    const isSelected = service.selectedStation === index;
+    const isBefore =
+      service.selectedStation !== null && index < service.selectedStation;
+    const isAfter =
+      service.selectedStation !== null && index > service.selectedStation;
 
-    console.log("sel", selection);
-
-    const markerSize = typeof selector === "string" ? "1.875em" : "1.375em";
-    const adjustMargin = typeof selector !== "string" ? "0.25em" : 0;
+    const markerSize =
+      isOrigin || isDestination || isSelected ? "1.875em" : "1.375em";
+    const adjustMargin = markerSize === "1.375em" ? "0.25em" : 0;
+    const color = isBefore ? "before" : isAfter ? "after" : "";
 
     return (
-      <div className="contain">
+      <div
+        className="contain"
+        key={`${stop.name || "stop"}-${index}`}
+      >
         <div className="stopContainer">
           <div className="timeContainer">
-            <span>{selection.bookedTime}</span>
-            <div className={selection.status}>
-              {typeof selection.hasDeparted !== "undefined"
-                ? selection.hasDeparted && <span>Departed</span>
-                : selection.hasArrived && <span>Arrived</span>}
+            <span>{stop.bookedTime}</span>
+            <div className={stop.status}>
+              {typeof stop.hasDeparted !== "undefined"
+                ? stop.hasDeparted && <span>Departed</span>
+                : stop.hasArrived && <span>Arrived</span>}
               {displayTime(
-                selection.bookedTime,
-                selection.realTime,
-                selection.hasDeparted,
+                stop.bookedTime,
+                stop.realTime,
+                stop.hasDeparted,
               )}
             </div>
           </div>
-          {selector !== "destination" && (
+          {!isDestination && (
             <div
               className={`lineSegment ${color} ${
-                selection.hasDeparted ? "departed" : "notDeparted"
+                stop.hasDeparted ? "departed" : "notDeparted"
               }`}
             />
           )}
@@ -67,34 +72,21 @@ const ServiceList = ({ service }) => {
               "--marker-size": markerSize,
               "--adjust-margin": adjustMargin,
             }}
-            onClick={action}
           />
         </div>
         <div className="stationContainer">
-          <span className="stationName">{selection.name}</span>
-          {selection.platform !== undefined && (
-            <span>{`Platform ${selection.platform}`}</span>
+          <span className="stationName">{stop.name}</span>
+          {stop.platform !== undefined && (
+            <span>{`Platform ${stop.platform}`}</span>
           )}
         </div>
       </div>
     );
   };
 
-  console.log("Service detail data:", service);
-
   return (
     <div className="map">
-      {service["origin"].name !== service["selected"].name &&
-        generateStop("origin", "before")}
-      {showPrior &&
-        service.priorStops.map((ps) => {
-          return generateStop(ps, "before");
-        })}
-      {generateStop("selected", "after", () => setShowPrior(!showPrior))}
-      {service.followingStops.map((fs) => {
-        return generateStop(fs, "after");
-      })}
-      {generateStop("destination")}
+      {service.stops.map((stop, index) => generateStop(stop, index))}
     </div>
   );
 };
