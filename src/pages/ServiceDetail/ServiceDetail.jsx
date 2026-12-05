@@ -8,27 +8,46 @@ import LinearProgress from "@mui/material/LinearProgress";
 import "./ServiceDetail.scss";
 import { getService } from "../../redux/actions/serviceActions";
 import ServiceList from "../../components/ServiceDetail/ServiceList/ServiceList";
+import ServiceEventTiming from "../../components/ServiceDetail/ServiceEventTiming";
+import {
+  getStopTimings,
+  isValidStopIndex,
+} from "../../components/ServiceDetail/serviceEventSelection";
 
 const ServiceDetail = () => {
   const dispatch = useDispatch();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const stationCode = searchParams.get("station");
+  const requestedBoardType = searchParams.get("type");
+  const boardType =
+    requestedBoardType === "a" || requestedBoardType === "d"
+      ? requestedBoardType
+      : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const service = useSelector((state) => state.service.service);
 
-  const realTime = service?.selected?.realTime;
-  const selectedTime =
-    realTime && realTime !== "Unknown"
-      ? realTime
-      : service?.selected?.bookedTime;
-  const originName = service?.origin?.name;
-  const destinationName = service?.destination?.name;
-  const header =
-    selectedTime && originName && destinationName
-      ? `${selectedTime} ${originName} to ${destinationName}`
-      : "";
+  const stops = service?.stops;
+  const selectedStation = service?.selectedStation;
+  const hasSelectedStation = isValidStopIndex(
+    selectedStation,
+    stops?.length ?? 0,
+  );
+  const selectedStop = hasSelectedStation ? stops[selectedStation] : null;
+  const selectedEvent = selectedStop
+    ? getStopTimings({
+        stop: selectedStop,
+        index: selectedStation,
+        selectedStation,
+        stopsLength: stops.length,
+        boardType,
+      })[0]
+    : null;
+  const originName = stops?.[0]?.name;
+  const destinationName = stops?.[stops.length - 1]?.name;
+  const routeHeader =
+    originName && destinationName ? `${originName} to ${destinationName}` : "";
 
   useEffect(() => {
     setLoading(true);
@@ -317,15 +336,23 @@ const ServiceDetail = () => {
   const hasValidServiceData =
     service &&
     typeof service === "object" &&
-    service.origin &&
-    service.selected &&
-    service.destination &&
-    Array.isArray(service.priorStops) &&
-    Array.isArray(service.followingStops);
+    !Array.isArray(service) &&
+    Array.isArray(service.stops) &&
+    service.stops.length > 0 &&
+    (service.selectedStation === null ||
+      (Number.isInteger(service.selectedStation) &&
+        service.selectedStation >= 0 &&
+        service.selectedStation < service.stops.length));
 
   return (
     <div className="detail">
-      <div className="header">{header}</div>
+      <div className="header">{routeHeader}</div>
+      {selectedEvent && (
+        <ServiceEventTiming
+          className="headerTiming"
+          presentation={selectedEvent.presentation}
+        />
+      )}
       <div className="journeyContainer">
         {loading && (
           <ThemeProvider theme={theme}>
@@ -341,7 +368,7 @@ const ServiceDetail = () => {
         )}
         {!loading && !error && hasValidServiceData && (
           <div className="journey">
-            <ServiceList service={service} />
+            <ServiceList service={service} boardType={boardType} />
           </div>
         )}
         {!loading && !error && !hasValidServiceData && (

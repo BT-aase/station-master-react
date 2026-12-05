@@ -1,68 +1,69 @@
 import "./ServiceList.scss";
+import {
+  getStopTimings,
+  isValidStopIndex,
+} from "../serviceEventSelection";
+import ServiceEventTiming from "../ServiceEventTiming";
 
-const ServiceList = ({ service }) => {
-  const displayTime = (scheduledTime, realTime, hasDeparted) => {
-    if (!scheduledTime || !realTime || realTime === "Unknown") {
-      return null;
-    }
+const ServiceList = ({ service, boardType }) => {
+  const selectedStation = service.selectedStation;
+  const hasSelectedStation = isValidStopIndex(
+    selectedStation,
+    service.stops.length,
+  );
 
-    if (
-      parseInt(scheduledTime.replace(":", ""), 10) <
-      parseInt(realTime.replace(":", ""), 10)
-    ) {
-      return (
-        <div className="late">
-          <span>
-            {!hasDeparted && "Expected"} {realTime}
-          </span>
-        </div>
-      );
-    }
+  const getStopColor = (index) => {
+    if (!hasSelectedStation) return "";
+    if (index < selectedStation) return "before";
+    if (index > selectedStation) return "after";
+    return "";
+  };
 
-    return (
-      <div className="onTime">
-        <span>On Time</span>
-      </div>
-    );
+  const getSegmentColor = (startIndex) => {
+    if (!hasSelectedStation) return "";
+    return startIndex < selectedStation ? "before" : "after";
   };
 
   const generateStop = (stop, index) => {
     const isOrigin = index === 0;
     const isDestination = index === service.stops.length - 1;
     const isSelected = service.selectedStation === index;
-    const isBefore =
-      service.selectedStation !== null && index < service.selectedStation;
-    const isAfter =
-      service.selectedStation !== null && index > service.selectedStation;
+    const previousStop = index > 0 ? service.stops[index - 1] : null;
 
     const markerSize =
       isOrigin || isDestination || isSelected ? "1.875em" : "1.375em";
-    const adjustMargin = markerSize === "1.375em" ? "0.25em" : 0;
-    const color = isBefore ? "before" : isAfter ? "after" : "";
+    const color = getStopColor(index);
+    const timings = getStopTimings({
+      stop,
+      index,
+      selectedStation,
+      stopsLength: service.stops.length,
+      boardType,
+    });
 
     return (
       <div
         className="contain"
         key={`${stop.name || "stop"}-${index}`}
       >
-        <div className="stopContainer">
-          <div className="timeContainer">
-            <span>{stop.bookedTime}</span>
-            <div className={stop.status}>
-              {typeof stop.hasDeparted !== "undefined"
-                ? stop.hasDeparted && <span>Departed</span>
-                : stop.hasArrived && <span>Arrived</span>}
-              {displayTime(
-                stop.bookedTime,
-                stop.realTime,
-                stop.hasDeparted,
-              )}
-            </div>
+        <div className="timeContainer">
+          <div className={stop.status}>
+            {typeof stop.hasDeparted !== "undefined"
+              ? stop.hasDeparted && <span>Departed</span>
+              : stop.hasArrived && <span>Arrived</span>}
+            {timings.map(({ label, presentation }) => (
+              <div className="eventTimingItem" key={label}>
+                <span className="eventTimingLabel">{label}</span>
+                <ServiceEventTiming presentation={presentation} />
+              </div>
+            ))}
           </div>
-          {!isDestination && (
-            <div
-              className={`lineSegment ${color} ${
-                stop.hasDeparted ? "departed" : "notDeparted"
+        </div>
+        <div className="timelineCell">
+          {previousStop && (
+            <span
+              className={`lineSegment incoming ${getSegmentColor(index - 1)} ${
+                previousStop.hasDeparted ? "departed" : "notDeparted"
               }`}
             />
           )}
@@ -70,9 +71,15 @@ const ServiceList = ({ service }) => {
             className={`stopMarker ${color}`}
             style={{
               "--marker-size": markerSize,
-              "--adjust-margin": adjustMargin,
             }}
           />
+          {!isDestination && (
+            <span
+              className={`lineSegment outgoing ${getSegmentColor(index)} ${
+                stop.hasDeparted ? "departed" : "notDeparted"
+              }`}
+            />
+          )}
         </div>
         <div className="stationContainer">
           <span className="stationName">{stop.name}</span>

@@ -10,6 +10,7 @@ const StationService = ({ service, setServiceId, type = "departures" }) => {
 
   const handleServiceSelect = () => {
     const time = isArrival ? service.arrivalTime : service.departTime;
+    const boardType = isArrival ? "a" : "d";
 
     setServiceId(service.uniqueIdentity);
 
@@ -19,7 +20,7 @@ const StationService = ({ service, setServiceId, type = "departures" }) => {
     );
 
     navigate(
-      `/service/${encodeURIComponent(service.uniqueIdentity)}?station=${encodeURIComponent(stationCode)}`,
+      `/service/${encodeURIComponent(service.uniqueIdentity)}?station=${encodeURIComponent(stationCode)}&type=${boardType}`,
     );
   };
 

@@ -1,0 +1,38 @@
+.eventTiming {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.eventTiming__primary {
+  font-weight: bold;
+}
+
+.eventTiming__secondary,
+.eventTiming__scheduled {
+  font-size: 0.875em;
+  font-weight: normal;
+}
+
+.eventTiming__secondary--late {
+  color: red;
+}
+
+.eventTiming__secondary--early {
+  color: #9a6700;
+}
+
+.eventTiming__secondary--on-time {
+  color: green;
+}
+
+.eventTiming__secondary--cancelled {
+  color: #a00;
+}
+
+.eventTiming__scheduledTime--cancelled {
+  color: #777;
+  text-decoration: line-through;
+}
