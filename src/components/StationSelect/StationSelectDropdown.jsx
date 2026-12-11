@@ -25,7 +25,7 @@ const StationSelectDropdown = ({ options, handleSelect }) => {
   const handleOptionClick = (option) => {
     setInputValue(`${option.name} (${option.crs})`);
     setFilteredOptions([]);
-    handleSelect(option.name, option.crs);
+    handleSelect(option.crs);
   };
 
   return (

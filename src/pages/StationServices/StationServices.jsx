@@ -10,7 +10,7 @@ import { getServices } from "../../redux/actions/stationActions";
 import StationService from "../../components/StationServices/StationService";
 import stations from "../../stations.json";
 
-const StationServices = ({ setServiceId }) => {
+const StationServices = () => {
   const dispatch = useDispatch();
   const { crs } = useParams();
   const [loading, setLoading] = useState(true);
@@ -96,7 +96,6 @@ const StationServices = ({ setServiceId }) => {
                 <StationService
                   key={service.uniqueIdentity || index}
                   service={service}
-                  setServiceId={setServiceId}
                   type={type}
                 />
               ))

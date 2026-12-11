@@ -3,21 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import "./StationService.scss";
 
-const StationService = ({ service, setServiceId, type = "departures" }) => {
+const StationService = ({ service, type = "departures" }) => {
   const navigate = useNavigate();
   const { crs: stationCode } = useParams();
   const isArrival = type === "arrivals";
 
   const handleServiceSelect = () => {
-    const time = isArrival ? service.arrivalTime : service.departTime;
     const boardType = isArrival ? "a" : "d";
-
-    setServiceId(service.uniqueIdentity);
-
-    sessionStorage.setItem(
-      "selectedService",
-      JSON.stringify(`${time} ${service.origin} to ${service.destination}`),
-    );
 
     navigate(
       `/service/${encodeURIComponent(service.uniqueIdentity)}?station=${encodeURIComponent(stationCode)}&type=${boardType}`,
