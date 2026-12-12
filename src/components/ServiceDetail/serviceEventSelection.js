@@ -36,7 +36,9 @@ export const getStopTimings = ({
 
   return eventTypes.flatMap((eventType) => {
     const timing = stop[eventType];
-    const presentation = getTimingPresentation(timing);
+    const presentation = getTimingPresentation(
+      timing?.timingInterpretation,
+    );
     if (presentation.state === "none") return [];
 
     return [

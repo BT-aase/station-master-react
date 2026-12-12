@@ -1,12 +1,28 @@
 import { getStopTimings, isValidStopIndex } from "./serviceEventSelection";
 
-const toTimestamp = (time) => (time ? `2026-01-15T${time}:00Z` : null);
+const makeEvent = (time = "10:00") => {
+  if (!time) return null;
+
+  const instant = `2026-01-15T${time}:00.000Z`;
+  return {
+    timingInterpretation: {
+      state: "scheduled-only",
+      primarySource: "scheduled",
+      primaryInstant: instant,
+      scheduledInstant: instant,
+      comparison: null,
+      timestampStatus: {
+        scheduleAdvertised: "valid",
+        realtimeActual: "missing",
+        realtimeForecast: "missing",
+      },
+    },
+  };
+};
 
 const makeStop = (arrivalTime = "10:00", departureTime = "10:05") => ({
-  arrival: arrivalTime ? { scheduledTime: toTimestamp(arrivalTime) } : null,
-  departure: departureTime
-    ? { scheduledTime: toTimestamp(departureTime) }
-    : null,
+  arrival: makeEvent(arrivalTime),
+  departure: makeEvent(departureTime),
   hasArrived: true,
   hasDeparted: true,
 });
@@ -70,56 +86,48 @@ describe("getStopTimings", () => {
     expect(labelsAt(stop, 2, 2, 5, "a")).toEqual([]);
   });
 
-  test("does not display an event with no displayable time", () => {
+  test("omits an event when the backend interpretation has no displayable timing", () => {
     const stop = {
       ...makeStop(),
       arrival: {
-        scheduledTime: null,
-        expectedTime: null,
-        actualTime: null,
+        timingInterpretation: {
+          state: "none",
+          primarySource: "none",
+          primaryInstant: null,
+          scheduledInstant: null,
+          comparison: null,
+        },
       },
     };
 
     expect(labelsAt(stop, 2, 2, 5, "a")).toEqual([]);
   });
 
-  test("does not display an event with Unknown expected time and no schedule", () => {
+  test("uses backend interpretation instead of legacy raw event fields", () => {
     const stop = {
       ...makeStop(),
-      arrival: { scheduledTime: null, expectedTime: "Unknown" },
+      arrival: {
+        scheduledTime: "Unknown",
+        expectedTime: "Unknown",
+        timingInterpretation: makeEvent().timingInterpretation,
+      },
     };
 
-    expect(labelsAt(stop, 2, 2, 5, "a")).toEqual([]);
+    expect(labelsAt(stop, 2, 2, 5, "a")).toEqual(["Arrival"]);
   });
-
-  test("does not display an event with Unknown schedule and no update", () => {
-    const stop = {
-      ...makeStop(),
-      arrival: { scheduledTime: "Unknown" },
-    };
-
-    expect(labelsAt(stop, 2, 2, 5, "a")).toEqual([]);
-  });
-
-  test.each([
-    ["2026-01-15T10:00:00Z", "Unknown"],
-    ["Unknown", "2026-01-15T10:00:00Z"],
-  ])(
-    "displays an event when one time is valid and the other is Unknown",
-    (scheduledTime, expectedTime) => {
-      const stop = {
-        ...makeStop(),
-        arrival: { scheduledTime, expectedTime },
-      };
-
-      expect(labelsAt(stop, 2, 2, 5, "a")).toEqual(["Arrival"]);
-    },
-  );
 
   test("keeps a cancelled selected event visible without any times", () => {
     const stop = {
       ...makeStop(),
-      arrival: { isCancelled: true },
+      arrival: {
+        timingInterpretation: {
+          state: "cancelled",
+          primarySource: "none",
+          primaryInstant: null,
+          scheduledInstant: null,
+          comparison: null,
+        },
+      },
     };
 
     expect(labelsAt(stop, 2, 2, 5, "a")).toEqual(["Arrival"]);

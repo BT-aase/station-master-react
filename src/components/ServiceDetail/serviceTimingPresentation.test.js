@@ -1,13 +1,22 @@
 import { getTimingPresentation } from "./serviceTimingPresentation";
 
+const makeInterpretation = (overrides = {}) => ({
+  state: "updated",
+  primarySource: "actual",
+  primaryInstant: "2026-01-15T20:35:00.000Z",
+  scheduledInstant: "2026-01-15T20:30:00.000Z",
+  comparison: { kind: "late", minutes: 5 },
+  timestampStatus: {
+    scheduleAdvertised: "valid",
+    realtimeActual: "valid",
+    realtimeForecast: "missing",
+  },
+  ...overrides,
+});
+
 describe("getTimingPresentation", () => {
-  test("uses actual time and reports lateness against scheduled time", () => {
-    expect(
-      getTimingPresentation({
-        actualTime: "2026-01-15T20:35:00Z",
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }),
-    ).toEqual({
+  test("presents actual time and backend lateness comparison", () => {
+    expect(getTimingPresentation(makeInterpretation())).toEqual({
       state: "updated",
       primary: { kind: "actual", time: "20:35" },
       secondaryText: "Actual · 5 min late",
@@ -16,39 +25,68 @@ describe("getTimingPresentation", () => {
     });
   });
 
-  test("uses expected time and reports an early event", () => {
+  test("presents expected time and backend early comparison", () => {
     expect(
-      getTimingPresentation({
-        expectedTime: "2026-01-15T20:26:00Z",
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }).secondaryText,
-    ).toBe("Expected · 4 min early");
+      getTimingPresentation(
+        makeInterpretation({
+          primarySource: "expected",
+          primaryInstant: "2026-01-15T20:26:00.000Z",
+          comparison: { kind: "early", minutes: 4 },
+        }),
+      ),
+    ).toEqual({
+      state: "updated",
+      primary: { kind: "expected", time: "20:26" },
+      secondaryText: "Expected · 4 min early",
+      status: { kind: "early", minutes: 4 },
+      scheduled: { time: "20:30", style: "normal" },
+    });
   });
 
-  test("reports on time when the rounded difference is zero", () => {
+  test("uses backend on-time comparison", () => {
     expect(
-      getTimingPresentation({
-        actualTime: "2026-01-15T20:30:20Z",
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }).secondaryText,
+      getTimingPresentation(
+        makeInterpretation({
+          comparison: { kind: "on-time", minutes: 0 },
+        }),
+      ).secondaryText,
     ).toBe("Actual · On time");
   });
 
-  test("actual time takes precedence over expected time", () => {
-    expect(
-      getTimingPresentation({
-        actualTime: "2026-01-15T20:31:00Z",
-        expectedTime: "2026-01-15T20:40:00Z",
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }).primary,
-    ).toEqual({ kind: "actual", time: "20:31" });
-  });
+  test.each(["actual", "expected"])(
+    "labels updated-only %s time without a comparison",
+    (primarySource) => {
+      const label = primarySource === "actual" ? "Actual" : "Expected";
 
-  test("shows scheduled time when no updated time is available", () => {
+      expect(
+        getTimingPresentation(
+          makeInterpretation({
+            primarySource,
+            scheduledInstant: null,
+            comparison: null,
+          }),
+        ),
+      ).toEqual({
+        state: "updated",
+        primary: { kind: primarySource, time: "20:35" },
+        secondaryText: label,
+        status: null,
+        scheduled: null,
+      });
+    },
+  );
+
+  test("presents scheduled-only time without implying an update", () => {
     expect(
-      getTimingPresentation({
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }),
+      getTimingPresentation(
+        makeInterpretation({
+          state: "scheduled-only",
+          primarySource: "scheduled",
+          primaryInstant: "2026-01-15T20:30:00.000Z",
+          scheduledInstant: "2026-01-15T20:30:00.000Z",
+          comparison: null,
+        }),
+      ),
     ).toEqual({
       state: "scheduled-only",
       primary: { kind: "scheduled", time: "20:30" },
@@ -58,30 +96,22 @@ describe("getTimingPresentation", () => {
     });
   });
 
-  test.each([
-    ["actualTime", "actual"],
-    ["expectedTime", "expected"],
-  ])("labels an updated-only %s without comparison", (field, kind) => {
+  test("returns no time for a backend none state", () => {
     expect(
-      getTimingPresentation({
-        [field]: "2026-01-15T20:30:00Z",
-      }),
-    ).toEqual({
-      state: "updated",
-      primary: { kind, time: "20:30" },
-      secondaryText: kind === "actual" ? "Actual" : "Expected",
-      status: null,
-      scheduled: null,
-    });
-  });
-
-  test("returns no time when all timing fields are missing or invalid", () => {
-    expect(
-      getTimingPresentation({
-        actualTime: "Unknown",
-        expectedTime: "",
-        scheduledTime: null,
-      }),
+      getTimingPresentation(
+        makeInterpretation({
+          state: "none",
+          primarySource: "none",
+          primaryInstant: null,
+          scheduledInstant: null,
+          comparison: null,
+          timestampStatus: {
+            scheduleAdvertised: "invalid",
+            realtimeActual: "ambiguous",
+            realtimeForecast: "missing",
+          },
+        }),
+      ),
     ).toEqual({
       state: "none",
       primary: null,
@@ -91,48 +121,27 @@ describe("getTimingPresentation", () => {
     });
   });
 
-  test("falls back to expected time when actual time is invalid", () => {
-    expect(
-      getTimingPresentation({
-        actualTime: "not-a-timestamp",
-        expectedTime: "2026-01-15T20:35:00Z",
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }).primary,
-    ).toEqual({ kind: "expected", time: "20:35" });
-  });
-
-  test("does not compare against an invalid scheduled time", () => {
-    expect(
-      getTimingPresentation({
-        actualTime: "2026-01-15T20:35:00Z",
-        scheduledTime: "invalid",
-      }),
-    ).toEqual({
-      state: "updated",
-      primary: { kind: "actual", time: "20:35" },
-      secondaryText: "Actual",
+  test("returns no time when the interpretation is missing", () => {
+    expect(getTimingPresentation(null)).toEqual({
+      state: "none",
+      primary: null,
+      secondaryText: null,
       status: null,
       scheduled: null,
     });
   });
 
-  test("does not use estimated time as a substitute", () => {
+  test("presents cancellation with scheduled time struck-through styling", () => {
     expect(
-      getTimingPresentation({
-        estimatedTime: "2026-01-15T20:35:00Z",
-        scheduledTime: null,
-      }).state,
-    ).toBe("none");
-  });
-
-  test("suppresses updated times and status for a cancelled event", () => {
-    expect(
-      getTimingPresentation({
-        isCancelled: true,
-        actualTime: "2026-01-15T20:35:00Z",
-        expectedTime: "2026-01-15T20:40:00Z",
-        scheduledTime: "2026-01-15T20:30:00Z",
-      }),
+      getTimingPresentation(
+        makeInterpretation({
+          state: "cancelled",
+          primarySource: "none",
+          primaryInstant: null,
+          scheduledInstant: "2026-01-15T20:30:00.000Z",
+          comparison: null,
+        }),
+      ),
     ).toEqual({
       state: "cancelled",
       primary: null,
@@ -142,14 +151,17 @@ describe("getTimingPresentation", () => {
     });
   });
 
-  test("keeps a cancelled event visible without any times", () => {
+  test("presents cancellation even without scheduled time", () => {
     expect(
-      getTimingPresentation({
-        isCancelled: true,
-        actualTime: null,
-        expectedTime: null,
-        scheduledTime: null,
-      }),
+      getTimingPresentation(
+        makeInterpretation({
+          state: "cancelled",
+          primarySource: "none",
+          primaryInstant: null,
+          scheduledInstant: null,
+          comparison: null,
+        }),
+      ),
     ).toEqual({
       state: "cancelled",
       primary: null,
@@ -159,75 +171,31 @@ describe("getTimingPresentation", () => {
     });
   });
 
-  test("compares full timestamps across midnight", () => {
+  test("formats backend-normalized winter instants in London time", () => {
     expect(
-      getTimingPresentation({
-        expectedTime: "2026-01-16T00:04:00Z",
-        scheduledTime: "2026-01-15T23:58:00Z",
-      }).secondaryText,
-    ).toBe("Expected · 6 min late");
+      getTimingPresentation(
+        makeInterpretation({
+          primaryInstant: "2026-01-15T12:05:00.000Z",
+          scheduledInstant: "2026-01-15T12:00:00.000Z",
+          comparison: { kind: "late", minutes: 5 },
+        }),
+      ).primary,
+    ).toEqual({ kind: "actual", time: "12:05" });
   });
 
-  test("respects explicit offsets and formats in London time", () => {
+  test("formats backend-normalized summer instants in London time", () => {
     expect(
-      getTimingPresentation({
-        expectedTime: "2026-07-01T13:00:00+02:00",
-        scheduledTime: "2026-07-01T11:55:00+01:00",
-      }),
-    ).toEqual({
-      state: "updated",
-      primary: { kind: "expected", time: "12:00" },
-      secondaryText: "Expected · 5 min late",
-      status: { kind: "late", minutes: 5 },
-      scheduled: { time: "11:55", style: "normal" },
-    });
-  });
-
-  test("interprets an offsetless winter timestamp as London local time", () => {
-    expect(
-      getTimingPresentation({
-        expectedTime: "2026-01-15T12:05:00",
-        scheduledTime: "2026-01-15T12:00:00",
-      }),
-    ).toEqual({
-      state: "updated",
+      getTimingPresentation(
+        makeInterpretation({
+          primarySource: "expected",
+          primaryInstant: "2026-07-15T11:05:00.000Z",
+          scheduledInstant: "2026-07-15T11:00:00.000Z",
+          comparison: { kind: "late", minutes: 5 },
+        }),
+      ),
+    ).toMatchObject({
       primary: { kind: "expected", time: "12:05" },
-      secondaryText: "Expected · 5 min late",
-      status: { kind: "late", minutes: 5 },
       scheduled: { time: "12:00", style: "normal" },
     });
   });
-
-  test("interprets an offsetless summer timestamp as London local time", () => {
-    expect(
-      getTimingPresentation({
-        expectedTime: "2026-07-15T12:05:00",
-        scheduledTime: "2026-07-15T12:00:00",
-      }),
-    ).toMatchObject({
-      primary: { time: "12:05" },
-      secondaryText: "Expected · 5 min late",
-    });
-  });
-
-  test.each([
-    ["2026-03-29T01:30:00", "2026-03-29T02:00:00"],
-    ["2026-10-25T01:30:00", "2026-10-25T02:00:00"],
-  ])(
-    "does not guess an instant for DST-transition time %s",
-    (timestamp, scheduledTime) => {
-      expect(
-        getTimingPresentation({
-          actualTime: timestamp,
-          scheduledTime,
-        }),
-      ).toEqual({
-        state: "scheduled-only",
-        primary: { kind: "scheduled", time: "02:00" },
-        secondaryText: "No updated time available",
-        status: null,
-        scheduled: null,
-      });
-    },
-  );
 });
