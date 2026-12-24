@@ -85,6 +85,11 @@ describe("getTimingPresentation", () => {
           primaryInstant: "2026-01-15T20:30:00.000Z",
           scheduledInstant: "2026-01-15T20:30:00.000Z",
           comparison: null,
+          timestampStatus: {
+            scheduleAdvertised: "valid",
+            realtimeActual: "missing",
+            realtimeForecast: "missing",
+          },
         }),
       ),
     ).toEqual({
