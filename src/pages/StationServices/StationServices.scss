@@ -2,33 +2,35 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 15px;
+  margin-top: 30px;
 
   .header {
     display: flex;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
-
-    .headerAlign {
-      padding: 10px;
-      display: flex;
-      align-items: flex-end;
-    }
+    gap: 0.125rem;
+    text-align: center;
 
     .direction {
-      font-size: 2.25em;
+      font-size: 1.25em;
+      font-weight: 600;
+      line-height: 1.1;
     }
 
     .station {
+      margin: 0;
       font-size: 2.625em;
       color: #0b6a14;
       font-weight: bold;
+      line-height: 1.05;
     }
   }
 
   @media screen and (max-width: 768px) {
     .header {
       .direction {
-        font-size: 1.5em;
+        font-size: 1.125em;
       }
 
       .station {

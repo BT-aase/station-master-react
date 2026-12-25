@@ -53,10 +53,10 @@ const StationServices = () => {
   return (
     <div className="services">
       <div className="header">
-        <div className="headerAlign direction">
-          {type === "departures" ? "Departing From:" : "Arriving At:"}
+        <div className="direction">
+          {type === "departures" ? "Departures from" : "Arrivals at"}
         </div>
-        <div className="headerAlign station">{stationName}</div>
+        <h1 className="station">{stationName}</h1>
       </div>
 
       <div
