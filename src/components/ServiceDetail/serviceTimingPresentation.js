@@ -21,6 +21,11 @@ const emptyPresentation = () => ({
   scheduled: null,
 });
 
+/**
+ * Maps the backend timing interpretation into the presentation model used by the timing component.
+ * The backend remains authoritative for timing decisions; this helper formats UTC instants in
+ * London time and builds display labels/styles without falling back to raw event timestamps.
+ */
 export const getTimingPresentation = (timingInterpretation) => {
   const timing =
     timingInterpretation && typeof timingInterpretation === "object"
@@ -28,6 +33,7 @@ export const getTimingPresentation = (timingInterpretation) => {
       : {};
 
   if (timing.state === "cancelled") {
+    // Do not show an actual/expected primary time after cancellation; keep schedule only as context.
     return {
       state: "cancelled",
       primary: null,
@@ -45,6 +51,7 @@ export const getTimingPresentation = (timingInterpretation) => {
   if (timing.state === "updated") {
     const label = timing.primarySource === "actual" ? "Actual" : "Expected";
 
+    // The backend has already chosen the source and calculated comparison; only build display text.
     return {
       state: "updated",
       primary: {
@@ -65,6 +72,7 @@ export const getTimingPresentation = (timingInterpretation) => {
   }
 
   if (timing.state === "scheduled-only") {
+    // A scheduled primary is shown once, without implying an update or a performance comparison.
     return {
       state: "scheduled-only",
       primary: {
